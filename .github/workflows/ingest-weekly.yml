@@ -14,15 +14,21 @@ jobs:
         with:
           node-version: "20"
       - name: Install deps
-        run: npm ci --prefix sivepi-contaovos-pipeline/ingest
+        working-directory: ingest
+        run: npm ci
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
       - name: DB setup (schema and views)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           node -e "console.log('Ensuring schema...')"
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sivepi-contaovos-pipeline/db/schema.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sivepi-contaovos-pipeline/db/views.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/views.sql
       - name: Run ETL (MG)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run etl --prefix sivepi-contaovos-pipeline/ingest
+        working-directory: ingest
+        run: npm run etl

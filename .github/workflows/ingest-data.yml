@@ -31,14 +31,14 @@ jobs:
         with:
           node-version: "18"
           cache: "npm"
-          cache-dependency-path: sivepi-contaovos-pipeline/ingest/package-lock.json
+          cache-dependency-path: ingest/package-lock.json
 
       - name: Install dependencies
-        working-directory: sivepi-contaovos-pipeline/ingest
+        working-directory: ingest
         run: npm ci
 
       - name: Create .env file
-        working-directory: sivepi-contaovos-pipeline/ingest
+        working-directory: ingest
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -59,7 +59,7 @@ jobs:
           fi
 
       - name: Run ingestion
-        working-directory: sivepi-contaovos-pipeline/ingest
+        working-directory: ingest
         run: |
           echo "🔄 Starting data ingestion..."
           echo "📍 Working directory: $(pwd)"
@@ -76,11 +76,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ingest-log-${{ github.run_number }}
-          path: sivepi-contaovos-pipeline/ingest/ingest.log
+          path: ingest/ingest.log
           retention-days: 30
 
       - name: Check ingestion success
-        working-directory: sivepi-contaovos-pipeline/ingest
+        working-directory: ingest
         run: |
           if grep -q "Done\. Pages:" ingest.log; then
             echo "✅ Ingestion completed successfully"
