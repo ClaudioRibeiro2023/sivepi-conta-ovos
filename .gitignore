@@ -46,3 +46,8 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+
+# Netlify
+.netlify/
+api/.netlify/
+
