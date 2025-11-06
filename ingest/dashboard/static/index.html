@@ -1,0 +1,1574 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conta Ovos — Painel de Ingestão</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-slate-50 text-slate-900">
+    <header
+      class="sticky top-0 z-10 backdrop-blur bg-white/75 border-b border-slate-200"
+    >
+      <div class="max-w-7xl mx-auto px-4 py-4 flex items-center gap-3">
+        <div
+          class="h-9 w-9 grid place-items-center rounded-lg bg-indigo-600 text-white font-bold"
+        >
+          CO
+        </div>
+        <div>
+          <h1 class="text-xl font-semibold leading-tight">
+            Conta Ovos — Painel de Ingestão
+          </h1>
+          <p id="subtitle" class="text-sm text-slate-500">Carregando…</p>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <span
+            id="badgeActive"
+            class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700"
+            >status</span
+          >
+          <span
+            id="stateTag"
+            class="px-2 py-1 text-xs rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"
+            >UF=—</span
+          >
+          <span id="lastRefresh" class="text-xs text-slate-500">—</span>
+          <button
+            id="btnRefresh"
+            class="text-xs px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+          >
+            Atualizar
+          </button>
+          <button
+            id="btnValidate"
+            class="text-xs px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+          >
+            Validar
+          </button>
+          <button
+            id="btnRecompute"
+            class="text-xs px-2 py-1 rounded-md border border-amber-300 text-amber-800 hover:bg-amber-50"
+          >
+            Recompute
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tabs Navigation -->
+    <nav class="max-w-7xl mx-auto px-4 pt-4">
+      <div class="border-b border-slate-200">
+        <div class="flex gap-2">
+          <button
+            id="tabOverview"
+            class="tab-btn active px-4 py-2 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600"
+          >
+            Visão Geral
+          </button>
+          <button
+            id="tabQuality"
+            class="tab-btn px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900"
+          >
+            Qualidade de Dados
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-4 space-y-6">
+      <section id="alerts" class="hidden"></section>
+
+      <!-- Tab: Visão Geral -->
+      <div id="contentOverview" class="tab-content">
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Card: Páginas -->
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Páginas</div>
+            <div class="mt-1 flex items-end gap-2">
+              <div id="pagesTotal" class="text-3xl font-semibold">—</div>
+              <div class="text-xs text-slate-500">
+                última: <span id="lastPage">—</span>
+              </div>
+            </div>
+            <div class="mt-3 grid grid-cols-3 text-center text-xs">
+              <div class="p-2">
+                <div class="text-slate-400">média</div>
+                <div id="avgPerPage" class="font-medium">—</div>
+              </div>
+              <div class="p-2">
+                <div class="text-slate-400">mín</div>
+                <div id="minPerPage" class="font-medium">—</div>
+              </div>
+              <div class="p-2">
+                <div class="text-slate-400">máx</div>
+                <div id="maxPerPage" class="font-medium">—</div>
+              </div>
+            </div>
+            <div class="mt-2 text-xs text-slate-500">
+              Páginas vazias: <span id="emptyPages">—</span>
+            </div>
+          </div>
+          <!-- Card: Itens -->
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Itens (flatten)</div>
+            <div class="mt-1 text-3xl font-semibold">
+              <span id="flattenTotal">—</span>
+            </div>
+            <div class="mt-2 text-xs text-slate-500">
+              IDs únicos: <span id="distinctIds">—</span>
+            </div>
+            <div class="mt-1 text-xs text-slate-500">
+              Duplicatas extras: <span id="dupExtras">—</span> (<span
+                id="dupRate"
+                >—</span
+              >)
+            </div>
+          </div>
+          <!-- Card: Ovos -->
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Ovos (período)</div>
+            <div class="mt-1 text-3xl font-semibold">
+              <span id="eggsTotal">—</span>
+            </div>
+            <div class="mt-2 text-xs text-slate-500">
+              Linhas agregadas: <span id="aggLines">—</span>
+            </div>
+          </div>
+          <!-- Card: Atividade -->
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Atividade</div>
+            <div class="mt-1 text-3xl font-semibold">
+              <span id="minsSince">—</span> min
+            </div>
+            <div class="mt-2 text-xs text-slate-500">
+              Última coleta: <span id="lastFetch">—</span>
+            </div>
+            <div class="mt-1 text-xs text-slate-500">
+              Próxima página: <span id="nextPage">—</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2"
+          >
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm text-slate-500">Série temporal</div>
+                <div class="text-lg font-semibold">
+                  Ovos por dia (últimos 90 dias)
+                </div>
+              </div>
+              <div>
+                <label for="windowDays" class="sr-only">Janela de dias</label>
+                <select
+                  id="windowDays"
+                  class="text-sm border border-slate-300 rounded-md px-2 py-1"
+                  aria-label="Janela de dias"
+                >
+                  <option value="30">30 dias</option>
+                  <option value="90" selected>90 dias</option>
+                  <option value="180">180 dias</option>
+                  <option value="365">365 dias</option>
+                </select>
+              </div>
+            </div>
+            <div id="chartOvosBox" class="mt-4 h-64 overflow-hidden relative">
+              <canvas id="chartOvos" class="w-full h-full"></canvas>
+            </div>
+          </div>
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Páginas recentes</div>
+            <div class="flex items-center justify-between">
+              <div class="text-lg font-semibold">Últimas 10 páginas</div>
+              <div class="flex gap-2">
+                <button
+                  id="btnExpRecentCsv"
+                  class="text-xs px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+                >
+                  Export CSV
+                </button>
+                <button
+                  id="btnExpRecentJson"
+                  class="text-xs px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+                >
+                  Export JSON
+                </button>
+              </div>
+            </div>
+            <div
+              class="mt-3 overflow-hidden rounded-lg border border-slate-200"
+            >
+              <table class="w-full text-sm">
+                <thead class="bg-slate-100 text-slate-600">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Página</th>
+                    <th class="px-3 py-2 text-left">Itens</th>
+                    <th class="px-3 py-2 text-left">Município</th>
+                    <th class="px-3 py-2 text-left">Coleta</th>
+                  </tr>
+                </thead>
+                <tbody id="recentPages"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab: Qualidade de Dados -->
+      <div id="contentQuality" class="tab-content hidden">
+        <!-- Parâmetros -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        >
+          <div class="flex items-center gap-4 flex-wrap">
+            <div class="text-sm text-slate-500">Parâmetros</div>
+            <label class="text-sm text-slate-700"
+              >Duplicação limite (%)
+              <input
+                id="thrDup"
+                type="number"
+                step="0.1"
+                min="0"
+                class="ml-2 w-20 border border-slate-300 rounded px-2 py-1 text-sm"
+              />
+            </label>
+            <label class="text-sm text-slate-700"
+              >Outlier alto (ovos)
+              <input
+                id="thrOutlierHigh"
+                type="number"
+                step="1"
+                min="0"
+                class="ml-2 w-24 border border-slate-300 rounded px-2 py-1 text-sm"
+              />
+            </label>
+            <label class="text-sm text-slate-700"
+              >Inatividade (min)
+              <input
+                id="thrInactiveMin"
+                type="number"
+                step="1"
+                min="1"
+                class="ml-2 w-20 border border-slate-300 rounded px-2 py-1 text-sm"
+              />
+            </label>
+            <button
+              id="btnSaveThr"
+              class="text-xs px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+            >
+              Salvar
+            </button>
+          </div>
+        </section>
+        <!-- Export -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm mt-4"
+        >
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="text-sm text-slate-500">Exportar diagnóstico</div>
+            <button
+              id="btnExpQualCsv"
+              class="text-xs px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+            >
+              Export CSV
+            </button>
+            <button
+              id="btnExpQualJson"
+              class="text-xs px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+            >
+              Export JSON
+            </button>
+          </div>
+        </section>
+        <!-- Resumo de Qualidade -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Taxa de Completude</div>
+            <div class="mt-1 text-3xl font-semibold">
+              <span id="qCompletenessRate">—</span>%
+            </div>
+            <div class="mt-2 text-xs text-slate-500">
+              Registros completos / Total
+            </div>
+          </div>
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Taxa de Duplicação</div>
+            <div class="mt-1 text-3xl font-semibold">
+              <span id="qDupRate">—</span>%
+            </div>
+            <div class="mt-2 text-xs text-slate-500">Duplicatas / Total</div>
+          </div>
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Outliers Detectados</div>
+            <div class="mt-1 text-3xl font-semibold">
+              <span id="qOutliers">—</span>
+            </div>
+            <div class="mt-2 text-xs text-slate-500">Valores suspeitos</div>
+          </div>
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div class="text-sm text-slate-500">Status Geral</div>
+            <div class="mt-1 text-3xl font-semibold">
+              <span id="qStatus">—</span>
+            </div>
+            <div class="mt-2 text-xs text-slate-500">Classificação</div>
+          </div>
+        </section>
+
+        <!-- Detalhamento de Campos Faltantes -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        >
+          <div class="text-sm text-slate-500">Completude de Dados</div>
+          <div class="text-lg font-semibold mb-4">Campos Obrigatórios</div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-sm font-medium text-slate-700">Município</div>
+                <div id="qMissingNomeIcon" class="text-xl">—</div>
+              </div>
+              <div class="text-2xl font-semibold" id="qMissingNome">—</div>
+              <div class="text-xs text-slate-500 mt-1">Registros faltantes</div>
+              <div class="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  id="qMissingNomeBar"
+                  class="h-full bg-red-500"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-sm font-medium text-slate-700">UF</div>
+                <div id="qMissingUfIcon" class="text-xl">—</div>
+              </div>
+              <div class="text-2xl font-semibold" id="qMissingUf">—</div>
+              <div class="text-xs text-slate-500 mt-1">Registros faltantes</div>
+              <div class="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  id="qMissingUfBar"
+                  class="h-full bg-red-500"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-sm font-medium text-slate-700">Data</div>
+                <div id="qMissingDateIcon" class="text-xl">—</div>
+              </div>
+              <div class="text-2xl font-semibold" id="qMissingDate">—</div>
+              <div class="text-xs text-slate-500 mt-1">Registros faltantes</div>
+              <div class="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  id="qMissingDateBar"
+                  class="h-full bg-red-500"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-sm font-medium text-slate-700">Ovos</div>
+                <div id="qMissingEggsIcon" class="text-xl">—</div>
+              </div>
+              <div class="text-2xl font-semibold" id="qMissingEggs">—</div>
+              <div class="text-xs text-slate-500 mt-1">Registros faltantes</div>
+              <div class="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  id="qMissingEggsBar"
+                  class="h-full bg-red-500"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Duplicações -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        >
+          <div class="text-sm text-slate-500">Análise de Duplicações</div>
+          <div class="text-lg font-semibold mb-4">
+            Duplicatas por counting_id
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="text-sm text-slate-500">Chaves duplicadas</div>
+              <div class="text-3xl font-semibold mt-1" id="qDupKeys">—</div>
+              <div class="text-xs text-slate-500 mt-2">
+                counting_ids repetidos
+              </div>
+            </div>
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="text-sm text-slate-500">Duplicatas extras</div>
+              <div class="text-3xl font-semibold mt-1" id="qDupExtras">—</div>
+              <div class="text-xs text-slate-500 mt-2">
+                Registros redundantes
+              </div>
+            </div>
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="text-sm text-slate-500">
+                Ocorrências em duplicados
+              </div>
+              <div class="text-3xl font-semibold mt-1" id="qDupOccurrences">
+                —
+              </div>
+              <div class="text-xs text-slate-500 mt-2">
+                Total de registros afetados
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Outliers -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        >
+          <div class="text-sm text-slate-500">Detecção de Outliers</div>
+          <div class="text-lg font-semibold mb-4">Valores Suspeitos (Ovos)</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-sm font-medium text-slate-700">
+                  Ovos Negativos
+                </div>
+                <div id="qEggsNegIcon" class="text-xl">—</div>
+              </div>
+              <div class="text-3xl font-semibold" id="qEggsNeg">—</div>
+              <div class="text-xs text-slate-500 mt-2">
+                Registros com valores < 0
+              </div>
+            </div>
+            <div class="p-4 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-sm font-medium text-slate-700">
+                  Ovos Muito Alto
+                </div>
+                <div id="qEggsHighIcon" class="text-xl">—</div>
+              </div>
+              <div class="text-3xl font-semibold" id="qEggsHigh">—</div>
+              <div class="text-xs text-slate-500 mt-2">
+                Registros com valores > 3000
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Recomendações -->
+        <section
+          id="qRecommendations"
+          class="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm hidden"
+        >
+          <div class="text-sm text-amber-700 font-medium">Recomendações</div>
+          <div class="text-lg font-semibold text-amber-900 mb-2">
+            Ações Sugeridas
+          </div>
+          <ul
+            id="qRecommendationsList"
+            class="list-disc list-inside text-sm text-amber-800 space-y-1"
+          ></ul>
+        </section>
+
+        <!-- Série temporal de qualidade -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm mt-4"
+        >
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Série temporal</div>
+              <div class="text-lg font-semibold">
+                Duplicação (%) e faltantes por campo
+              </div>
+            </div>
+            <div>
+              <label for="windowDaysQ" class="sr-only"
+                >Janela de dias (qualidade)</label
+              >
+              <select
+                id="windowDaysQ"
+                class="text-xs border border-slate-300 rounded px-2 py-1"
+                aria-label="Janela de dias (qualidade)"
+              >
+                <option value="30">30 dias</option>
+                <option value="90" selected>90 dias</option>
+                <option value="180">180 dias</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-3 h-56 overflow-hidden relative">
+            <canvas id="chartQualTS" class="w-full h-full"></canvas>
+          </div>
+        </section>
+
+        <!-- Histograma de ovos -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm mt-4"
+        >
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Distribuição</div>
+              <div class="text-lg font-semibold">Histograma de ovos</div>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label
+                >Máx
+                <input
+                  id="histMax"
+                  type="number"
+                  value="3000"
+                  class="ml-1 w-20 border border-slate-300 rounded px-2 py-1"
+                />
+              </label>
+              <label
+                >Bins
+                <input
+                  id="histBins"
+                  type="number"
+                  value="30"
+                  class="ml-1 w-16 border border-slate-300 rounded px-2 py-1"
+                />
+              </label>
+              <button
+                id="btnHistReload"
+                class="px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+              >
+                Atualizar
+              </button>
+            </div>
+          </div>
+          <div class="mt-3 h-56 overflow-hidden relative">
+            <canvas id="chartHist" class="w-full h-full"></canvas>
+          </div>
+          <div class="mt-3 flex items-center gap-2 text-xs">
+            <label
+              >Brush: início
+              <input id="brushStart" type="range" min="0" max="29" value="0"
+            /></label>
+            <label
+              >fim
+              <input id="brushEnd" type="range" min="0" max="29" value="29"
+            /></label>
+            <span id="brushInfo" class="text-slate-500">—</span>
+          </div>
+        </section>
+
+        <!-- Duplicatas (drilldown) -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm mt-4"
+        >
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Qualidade</div>
+              <div class="text-lg font-semibold">Duplicatas (drilldown)</div>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <input
+                id="dupSearch"
+                type="text"
+                placeholder="Buscar counting_id"
+                class="border border-slate-300 rounded px-2 py-1"
+              />
+              <button
+                id="btnDupCsv"
+                class="px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+              >
+                Export CSV
+              </button>
+              <button
+                id="btnDupJson"
+                class="px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+              >
+                Export JSON
+              </button>
+            </div>
+          </div>
+          <div class="mt-3 overflow-auto">
+            <table class="min-w-full text-sm">
+              <thead class="text-slate-500">
+                <tr>
+                  <th class="text-left px-3 py-2">counting_id</th>
+                  <th class="text-right px-3 py-2">ocorrências</th>
+                  <th class="text-left px-3 py-2">municípios</th>
+                  <th class="text-left px-3 py-2">período</th>
+                  <th class="text-right px-3 py-2">ovos total</th>
+                </tr>
+              </thead>
+              <tbody id="tblDupBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Ranking por Município -->
+        <section
+          class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm mt-4"
+        >
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm text-slate-500">Ranking</div>
+              <div class="text-lg font-semibold">Ranking por Município</div>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label
+                >Métrica
+                <select
+                  id="rankMetric"
+                  class="ml-1 border border-slate-300 rounded px-2 py-1"
+                >
+                  <option value="ovos" selected>Ovos</option>
+                  <option value="itens">Itens</option>
+                  <option value="duplicatas">Duplicatas</option>
+                </select>
+              </label>
+              <button
+                id="btnRankCsv"
+                class="px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+              >
+                Export CSV
+              </button>
+              <button
+                id="btnRankJson"
+                class="px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50"
+              >
+                Export JSON
+              </button>
+            </div>
+          </div>
+          <div class="mt-3 overflow-auto">
+            <table class="min-w-full text-sm">
+              <thead class="text-slate-500">
+                <tr>
+                  <th class="text-left px-3 py-2">Município</th>
+                  <th class="text-left px-3 py-2">UF</th>
+                  <th class="text-right px-3 py-2">Itens</th>
+                  <th class="text-right px-3 py-2">Ovos</th>
+                  <th class="text-right px-3 py-2">Duplicatas</th>
+                  <th class="text-right px-3 py-2">% Dup</th>
+                  <th class="text-left px-3 py-2">Última data</th>
+                </tr>
+              </thead>
+              <tbody id="tblRankBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const $$ = (sel) => document.querySelector(sel);
+
+      let chartOvos;
+      let refreshing = false;
+      let lastDup = [];
+      let lastRank = [];
+
+      function fmt(n) {
+        if (n === null || n === undefined) return "—";
+        return new Intl.NumberFormat("pt-BR").format(n);
+      }
+      function fmtDate(iso) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        return d.toLocaleString("pt-BR");
+      }
+
+      function setBadge(active) {
+        const el = $$("#badgeActive");
+        if (active) {
+          el.textContent = "ATIVO";
+          el.className =
+            "px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200";
+        } else {
+          el.textContent = "PARADO";
+          el.className =
+            "px-2 py-1 text-xs rounded-full bg-rose-100 text-rose-700 border border-rose-200";
+        }
+      }
+
+      // Settings / thresholds
+      const defaultSettings = {
+        dupLimitPct: 0.5,
+        outlierHigh: 3000,
+        inactiveMin: 5,
+      };
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem("co_settings");
+          if (!raw) return { ...defaultSettings };
+          const obj = JSON.parse(raw);
+          return { ...defaultSettings, ...obj };
+        } catch {
+          return { ...defaultSettings };
+        }
+      }
+      function saveSettings(s) {
+        localStorage.setItem("co_settings", JSON.stringify(s));
+      }
+
+      function setAlerts(status, quality) {
+        const box = $$("#alerts");
+        box.innerHTML = "";
+        const alerts = [];
+        const settings = loadSettings();
+        if (
+          !status.active ||
+          (status.minutes_since_last_fetch ?? 999) > settings.inactiveMin
+        ) {
+          alerts.push({
+            type: "error",
+            text: `Ingestão parada há ${status.minutes_since_last_fetch} min`,
+          });
+        }
+        const total = quality.flattened_total_items || 0;
+        const dupExtra = quality.extra_duplicates || 0;
+        const dupRate = total ? (100 * dupExtra) / total : 0;
+        if (dupRate > settings.dupLimitPct) {
+          alerts.push({
+            type: "warn",
+            text: `Duplicatas por counting_id acima do limite (${dupRate.toFixed(2)}%)`,
+          });
+        }
+        if (
+          (quality.eggs_negative || 0) > 0 ||
+          (quality.eggs_outlier_high || 0) > 0
+        ) {
+          alerts.push({
+            type: "warn",
+            text: `Valores de ovos suspeitos: negativos=${quality.eggs_negative || 0}, >3000=${quality.eggs_outlier_high || 0}`,
+          });
+        }
+        if (alerts.length === 0) {
+          box.classList.add("hidden");
+          return;
+        }
+        box.classList.remove("hidden");
+        box.className = "max-w-7xl mx-auto px-4";
+        box.innerHTML = alerts
+          .map(
+            (a) => `
+        <div class="mb-3 p-3 rounded-lg ${a.type === "error" ? "bg-rose-50 border border-rose-200 text-rose-800" : "bg-amber-50 border border-amber-200 text-amber-800"}">${a.text}</div>
+      `,
+          )
+          .join("");
+      }
+
+      // Tab system
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.remove(
+            "active",
+            "border-indigo-600",
+            "text-indigo-600",
+          );
+          btn.classList.add("border-transparent", "text-slate-600");
+        });
+        document.querySelectorAll(".tab-content").forEach((content) => {
+          content.classList.add("hidden");
+        });
+
+        const activeBtn = $$(`#tab${tabName}`);
+        const activeContent = $$(`#content${tabName}`);
+
+        if (activeBtn && activeContent) {
+          activeBtn.classList.add(
+            "active",
+            "border-indigo-600",
+            "text-indigo-600",
+          );
+          activeBtn.classList.remove("border-transparent", "text-slate-600");
+          activeContent.classList.remove("hidden");
+        }
+      }
+
+      $$("#tabOverview").addEventListener("click", () => {
+        switchTab("Overview");
+        refresh();
+      });
+      $$("#tabQuality").addEventListener("click", () => {
+        switchTab("Quality");
+        refresh();
+      });
+
+      function populateQualityTab(quality) {
+        try {
+          const total = quality.flattened_total_items || 0;
+          const dupExtra = quality.extra_duplicates || 0;
+          const missingNome = quality.missing_nome || 0;
+          const missingUf = quality.missing_uf || 0;
+          const missingDate = quality.missing_data_ref || 0;
+          const missingEggs = quality.missing_eggs || 0;
+          const eggsNeg = quality.eggs_negative || 0;
+          const eggsHigh = quality.eggs_outlier_high || 0;
+
+          // Calcular métricas
+          const completenessRate = total
+            ? (100 *
+                (total - missingNome - missingUf - missingDate - missingEggs)) /
+              total /
+              4
+            : 100;
+          const dupRate = total ? (100 * dupExtra) / total : 0;
+          const outliers = eggsNeg + eggsHigh;
+
+          // Status geral
+          let status = "✅ Excelente";
+          if (completenessRate < 95 || dupRate > 1 || outliers > 10)
+            status = "⚠️ Atenção";
+          if (completenessRate < 80 || dupRate > 5 || outliers > 50)
+            status = "🔴 Crítico";
+
+          // Cards resumo
+          const el1 = $$("#qCompletenessRate");
+          const el2 = $$("#qDupRate");
+          const el3 = $$("#qOutliers");
+          const el4 = $$("#qStatus");
+          if (el1) el1.textContent = completenessRate.toFixed(1);
+          if (el2) el2.textContent = dupRate.toFixed(2);
+          if (el3) el3.textContent = fmt(outliers);
+          if (el4) el4.textContent = status;
+
+          // Campos faltantes
+          const setMissingField = (field, value) => {
+            $$(`#qMissing${field}`).textContent = fmt(value);
+            const pct = total ? (100 * value) / total : 0;
+            $$(`#qMissing${field}Bar`).style.width = pct + "%";
+            $$(`#qMissing${field}Icon`).textContent = value === 0 ? "✅" : "⚠️";
+          };
+          setMissingField("Nome", missingNome);
+          setMissingField("Uf", missingUf);
+          setMissingField("Date", missingDate);
+          setMissingField("Eggs", missingEggs);
+
+          // Duplicatas
+          $$("#qDupKeys").textContent = fmt(quality.duplicated_id_keys);
+          $$("#qDupExtras").textContent = fmt(dupExtra);
+          $$("#qDupOccurrences").textContent = fmt(
+            quality.occurrences_on_duplicated_ids,
+          );
+
+          // Outliers
+          $$("#qEggsNeg").textContent = fmt(eggsNeg);
+          $$("#qEggsNegIcon").textContent = eggsNeg === 0 ? "✅" : "🔴";
+          $$("#qEggsHigh").textContent = fmt(eggsHigh);
+          $$("#qEggsHighIcon").textContent = eggsHigh === 0 ? "✅" : "⚠️";
+
+          // Recomendações
+          const recommendations = [];
+          if (missingNome > 0)
+            recommendations.push(
+              `Verificar ${missingNome} registros sem município`,
+            );
+          if (missingUf > 0)
+            recommendations.push(`Verificar ${missingUf} registros sem UF`);
+          if (missingDate > 0)
+            recommendations.push(`Verificar ${missingDate} registros sem data`);
+          if (missingEggs > 0)
+            recommendations.push(`Verificar ${missingEggs} registros sem ovos`);
+          if (dupRate > 0.5)
+            recommendations.push(
+              `Taxa de duplicação (${dupRate.toFixed(2)}%) acima do esperado - executar recompute`,
+            );
+          if (eggsNeg > 0)
+            recommendations.push(
+              `${eggsNeg} registros com ovos negativos - revisar dados de origem`,
+            );
+          if (eggsHigh > 0)
+            recommendations.push(
+              `${eggsHigh} registros com ovos > 3000 - validar possíveis outliers`,
+            );
+
+          const recBox = $$("#qRecommendations");
+          const recList = $$("#qRecommendationsList");
+          if (recommendations.length > 0) {
+            recList.innerHTML = recommendations
+              .map((r) => `<li>${r}</li>`)
+              .join("");
+            recBox.classList.remove("hidden");
+          } else {
+            recBox.classList.add("hidden");
+          }
+        } catch (e) {
+          console.error("Erro ao popular aba de qualidade:", e);
+        }
+      }
+
+      async function loadStatus() {
+        const r = await fetch("/api/status");
+        if (!r.ok) throw new Error("Falha ao carregar status");
+        return r.json();
+      }
+      async function loadQuality() {
+        const r = await fetch("/api/quality");
+        if (!r.ok) throw new Error("Falha ao carregar qualidade");
+        return r.json();
+      }
+      async function loadQualityTs(win) {
+        const r = await fetch(
+          `/api/quality-ts?windowDays=${encodeURIComponent(win || 90)}`,
+        );
+        if (!r.ok) throw new Error("Falha ao carregar quality-ts");
+        return r.json();
+      }
+      async function loadHistogram(max, bins) {
+        const r = await fetch(
+          `/api/eggs-histogram?max=${encodeURIComponent(max || 3000)}&bins=${encodeURIComponent(bins || 30)}`,
+        );
+        if (!r.ok) throw new Error("Falha ao carregar histograma");
+        return r.json();
+      }
+      async function loadTimeseries(days) {
+        const r = await fetch(
+          "/api/timeseries?windowDays=" + encodeURIComponent(days),
+        );
+        if (!r.ok) throw new Error("Falha ao carregar série");
+        return r.json();
+      }
+
+      async function loadDuplicates(days, limit = 100) {
+        const r = await fetch(
+          "/api/duplicates?windowDays=" +
+            encodeURIComponent(days) +
+            "&limit=" +
+            encodeURIComponent(limit),
+        );
+        if (!r.ok) throw new Error("Falha ao carregar duplicatas");
+        return r.json();
+      }
+      async function loadRanking(metric, days, limit = 50) {
+        const r = await fetch(
+          "/api/municipio-ranking?metric=" +
+            encodeURIComponent(metric) +
+            "&windowDays=" +
+            encodeURIComponent(days) +
+            "&limit=" +
+            encodeURIComponent(limit),
+        );
+        if (!r.ok) throw new Error("Falha ao carregar ranking");
+        return r.json();
+      }
+
+      async function refresh() {
+        if (refreshing) return; // prevent overlapping refresh cycles
+        refreshing = true;
+        try {
+          const [status, quality] = await Promise.all([
+            loadStatus(),
+            loadQuality(),
+          ]);
+          // header
+          $$("#subtitle").textContent =
+            `UF=${status.state} • últimas ${status.pages} páginas`;
+          $$("#stateTag").textContent = "UF=" + status.state;
+          const nowTxt = new Date().toLocaleTimeString("pt-BR");
+          const since = Math.round(
+            (Date.now() - new Date(status.last_fetch || Date.now()).getTime()) /
+              1000,
+          );
+          $$("#lastRefresh").textContent =
+            `Atualizado: ${nowTxt} • há ${since}s`;
+          const activeUI = (status.minutes_since_last_fetch ?? 9999) <= 30; // considera ativo se houve fetch nos últimos 30 min
+          setBadge(activeUI);
+
+          // cards
+          $$("#pagesTotal").textContent = fmt(status.pages);
+          $$("#lastPage").textContent = fmt(status.last_page);
+          $$("#avgPerPage").textContent = status.avg_per_page ?? "—";
+          $$("#minPerPage").textContent = fmt(status.min_per_page);
+          $$("#maxPerPage").textContent = fmt(status.max_per_page);
+          $$("#emptyPages").textContent = fmt(status.empty_pages);
+          $$("#minsSince").textContent = fmt(status.minutes_since_last_fetch);
+          $$("#lastFetch").textContent = fmtDate(status.last_fetch);
+          $$("#nextPage").textContent = fmt(status.next_page);
+
+          $$("#flattenTotal").textContent = fmt(quality.flattened_total_items);
+          $$("#distinctIds").textContent = fmt(quality.distinct_counting_ids);
+          $$("#dupExtras").textContent = fmt(quality.extra_duplicates);
+          const dupRate =
+            (quality.flattened_total_items
+              ? (100 * (quality.extra_duplicates || 0)) /
+                quality.flattened_total_items
+              : 0
+            ).toFixed(2) + "%";
+          $$("#dupRate").textContent = dupRate;
+
+          // Safe assigners for optional elements (may not exist in current tab)
+          const setIf = (selector, value) => {
+            const el = document.querySelector(selector);
+            if (el) el.textContent = fmt(value);
+          };
+          setIf("#missingNome", quality.missing_nome);
+          setIf("#missingUf", quality.missing_uf);
+          setIf("#missingDate", quality.missing_data_ref);
+          setIf("#missingEggs", quality.missing_eggs);
+          setIf("#eggsNeg", quality.eggs_negative);
+          setIf("#eggsHigh", quality.eggs_outlier_high);
+
+          // recent pages table
+          const tbody = $$("#recentPages");
+          tbody.innerHTML = (status.recent_pages || [])
+            .map(
+              (p) => `
+          <tr class="odd:bg-white even:bg-slate-50">
+            <td class="px-3 py-2">${p.page}</td>
+            <td class="px-3 py-2">${p.items}</td>
+            <td class="px-3 py-2">${p.top_municipio || "—"}</td>
+            <td class="px-3 py-2">${new Date(p.fetched_at).toLocaleString("pt-BR")}</td>
+          </tr>
+        `,
+            )
+            .join("");
+
+          // alerts
+          setAlerts({ ...status, active: activeUI }, quality);
+
+          // Populate quality tab
+          populateQualityTab(quality);
+
+          // Update charts only when visible
+          const overviewVisible = !document
+            .getElementById("contentOverview")
+            .classList.contains("hidden");
+          if (overviewVisible) {
+            const win = document.getElementById("windowDays").value;
+            const ts = await loadTimeseries(win);
+            const labels = ts.map((r) => r.d);
+            const dataOvos = ts.map((r) => Number(r.ovos));
+            const totalOvos = dataOvos.reduce((a, b) => a + b, 0);
+            $$("#eggsTotal").textContent = fmt(totalOvos);
+            $$("#aggLines").textContent = fmt(
+              ts.reduce((a, r) => a + Number(r.linhas || 0), 0),
+            );
+
+            const ctx = document.getElementById("chartOvos")?.getContext("2d");
+            if (ctx) {
+              if (
+                !chartOvos ||
+                !chartOvos.data ||
+                !Array.isArray(chartOvos.data.datasets)
+              ) {
+                // destroy any stray instance before recreating
+                try {
+                  chartOvos?.destroy();
+                } catch {}
+                chartOvos = new Chart(ctx, {
+                  type: "line",
+                  data: {
+                    labels,
+                    datasets: [
+                      {
+                        label: "Ovos",
+                        data: dataOvos,
+                        borderColor: "#4f46e5",
+                        borderWidth: 2,
+                        backgroundColor: "rgba(79,70,229,0.12)",
+                        pointRadius: 0,
+                        pointHoverRadius: 3,
+                        tension: 0.35,
+                        fill: true,
+                      },
+                    ],
+                  },
+                  options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    resizeDelay: 150,
+                    interaction: { intersect: false, mode: "index" },
+                    plugins: {
+                      legend: { display: false },
+                      tooltip: {
+                        callbacks: {
+                          label: (ctx) => {
+                            const y = ctx.parsed?.y ?? 0;
+                            return (
+                              "Ovos: " +
+                              new Intl.NumberFormat("pt-BR").format(y)
+                            );
+                          },
+                        },
+                      },
+                    },
+                    scales: {
+                      x: {
+                        ticks: {
+                          autoSkip: true,
+                          maxTicksLimit: 8,
+                          maxRotation: 0,
+                          minRotation: 0,
+                          callback: (value, index, values) => {
+                            const step = Math.max(
+                              1,
+                              Math.ceil(values.length / 8),
+                            );
+                            if (index % step !== 0) return "";
+                            const lbl =
+                              typeof value === "string" ? value : String(value);
+                            const d = new Date(lbl);
+                            if (!isNaN(d))
+                              return d.toLocaleDateString("pt-BR", {
+                                day: "2-digit",
+                                month: "2-digit",
+                              });
+                            return lbl.slice(5, 10).replace("-", "/");
+                          },
+                        },
+                        grid: {
+                          color: "rgba(148,163,184,0.2)",
+                          lineWidth: 0.5,
+                        },
+                      },
+                      y: {
+                        beginAtZero: true,
+                        ticks: {
+                          callback: (val) =>
+                            new Intl.NumberFormat("pt-BR").format(val),
+                        },
+                        grid: {
+                          color: "rgba(148,163,184,0.2)",
+                          lineWidth: 0.5,
+                        },
+                      },
+                    },
+                    elements: {
+                      line: { capBezierPoints: true },
+                      point: { radius: 0 },
+                    },
+                  },
+                });
+              } else {
+                chartOvos.data.labels = labels;
+                chartOvos.data.datasets[0].data = dataOvos;
+                chartOvos.update("none");
+              }
+            }
+
+            // Removed stray duplicates/ranking render block
+          }
+
+          // Quality charts only when Quality tab visible
+          const qualityVisible = !document
+            .getElementById("contentQuality")
+            .classList.contains("hidden");
+          if (qualityVisible) {
+            const wq = document.getElementById("windowDaysQ").value;
+            const [qts, dup, rank] = await Promise.all([
+              loadQualityTs(wq),
+              loadDuplicates(wq, 100),
+              loadRanking(
+                document.getElementById("rankMetric")?.value || "ovos",
+                wq,
+                50,
+              ),
+            ]);
+            const qLabels = qts.map((r) => r.d);
+            const qDupPct = qts.map((r) =>
+              r.total
+                ? 100 * (Number(r.extra_duplicates || 0) / Number(r.total))
+                : 0,
+            );
+            const qMissNome = qts.map((r) =>
+              r.total
+                ? 100 * (Number(r.missing_nome || 0) / Number(r.total))
+                : 0,
+            );
+            const qMissUf = qts.map((r) =>
+              r.total ? 100 * (Number(r.missing_uf || 0) / Number(r.total)) : 0,
+            );
+            const qMissData = qts.map((r) =>
+              r.total
+                ? 100 * (Number(r.missing_data_ref || 0) / Number(r.total))
+                : 0,
+            );
+            const qMissEggs = qts.map((r) =>
+              r.total
+                ? 100 * (Number(r.missing_eggs || 0) / Number(r.total))
+                : 0,
+            );
+            const ctxQ = document
+              .getElementById("chartQualTS")
+              ?.getContext("2d");
+            if (ctxQ) {
+              if (
+                !window.chartQualTS ||
+                !window.chartQualTS.data ||
+                !Array.isArray(window.chartQualTS.data.datasets)
+              ) {
+                try {
+                  window.chartQualTS?.destroy();
+                } catch {}
+                window.chartQualTS = new Chart(ctxQ, {
+                  type: "line",
+                  data: {
+                    labels: qLabels,
+                    datasets: [
+                      {
+                        label: "Duplicação %",
+                        data: qDupPct,
+                        borderColor: "#ef4444",
+                        tension: 0.3,
+                      },
+                      {
+                        label: "Faltantes: Município %",
+                        data: qMissNome,
+                        borderColor: "#f59e0b",
+                        tension: 0.3,
+                      },
+                      {
+                        label: "Faltantes: UF %",
+                        data: qMissUf,
+                        borderColor: "#10b981",
+                        tension: 0.3,
+                      },
+                      {
+                        label: "Faltantes: Data %",
+                        data: qMissData,
+                        borderColor: "#3b82f6",
+                        tension: 0.3,
+                      },
+                      {
+                        label: "Faltantes: Ovos %",
+                        data: qMissEggs,
+                        borderColor: "#8b5cf6",
+                        tension: 0.3,
+                      },
+                    ],
+                  },
+                  options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    resizeDelay: 150,
+                    plugins: { legend: { position: "bottom" } },
+                    scales: { y: { beginAtZero: true } },
+                  },
+                });
+              } else {
+                const chQ = window.chartQualTS;
+                chQ.data.labels = qLabels;
+                chQ.data.datasets[0].data = qDupPct;
+                chQ.data.datasets[1].data = qMissNome;
+                chQ.data.datasets[2].data = qMissUf;
+                chQ.data.datasets[3].data = qMissData;
+                chQ.data.datasets[4].data = qMissEggs;
+                chQ.update("none");
+              }
+            }
+
+            // Histogram
+            const hmax = Number(
+              document.getElementById("histMax").value || 3000,
+            );
+            const hbins = Number(
+              document.getElementById("histBins").value || 30,
+            );
+            const hist = await loadHistogram(hmax, hbins);
+            const hLabels = hist.data.map((b) => `${b.start}-${b.end}`);
+            const hCounts = hist.data.map((b) => b.count);
+            const ctxH = document.getElementById("chartHist")?.getContext("2d");
+            if (ctxH) {
+              if (
+                !window.chartHist ||
+                !window.chartHist.data ||
+                !Array.isArray(window.chartHist.data.datasets)
+              ) {
+                try {
+                  window.chartHist?.destroy();
+                } catch {}
+                window.chartHist = new Chart(ctxH, {
+                  type: "bar",
+                  data: {
+                    labels: hLabels,
+                    datasets: [
+                      {
+                        label: "Registros",
+                        data: hCounts,
+                        backgroundColor: hCounts.map(
+                          () => "rgba(59,130,246,0.5)",
+                        ),
+                      },
+                    ],
+                  },
+                  options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    resizeDelay: 150,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } },
+                  },
+                });
+              } else {
+                const chH = window.chartHist;
+                chH.data.labels = hLabels;
+                chH.data.datasets[0].data = hCounts;
+                chH.data.datasets[0].backgroundColor = hCounts.map(
+                  () => "rgba(59,130,246,0.5)",
+                );
+                chH.update("none");
+              }
+            }
+            // apply brush highlighting
+            // update brush ranges according to bins
+            const bStartEl = document.getElementById("brushStart");
+            const bEndEl = document.getElementById("brushEnd");
+            if (bStartEl && bEndEl) {
+              bStartEl.max = String((hist.bins || hbins) - 1);
+              bEndEl.max = String((hist.bins || hbins) - 1);
+              const bStart = Number(bStartEl.value || 0);
+              const bEnd = Number(bEndEl.value || (hist.bins || hbins) - 1);
+              const ch2 = window.chartHist;
+              if (ch2 && ch2.data && ch2.data.datasets) {
+                ch2.data.datasets[0].backgroundColor =
+                  ch2.data.datasets[0].data.map((_, i) =>
+                    i >= bStart && i <= bEnd
+                      ? "rgba(16,185,129,0.7)"
+                      : "rgba(59,130,246,0.3)",
+                  );
+                ch2.update();
+              }
+              const selStart = hist.data[bStart]?.start ?? 0;
+              const selEnd = hist.data[bEnd]?.end ?? hmax;
+              $$("#brushInfo").textContent =
+                `Selecionado: ${selStart}–${selEnd} ovos`;
+            }
+          }
+        } catch (e) {
+          console.error("Falha ao atualizar painel", e);
+        } finally {
+          refreshing = false;
+        }
+      }
+
+      document.getElementById("windowDays").addEventListener("change", refresh);
+      const elWQ = document.getElementById("windowDaysQ");
+      if (elWQ) elWQ.addEventListener("change", refresh);
+      // Manual refresh button
+      $$("#btnRefresh").addEventListener("click", refresh);
+      // Quick actions
+      async function postAction(url, button) {
+        try {
+          button.disabled = true;
+          button.textContent = "Aguarde...";
+          const r = await fetch(url, { method: "POST" });
+          const data = await r.json().catch(() => ({}));
+          alert(
+            data && data.ok
+              ? "Ação concluída."
+              : "Falha: " + (data.error || r.status),
+          );
+          await refresh();
+        } catch (e) {
+          alert("Erro: " + e.message);
+        } finally {
+          button.disabled = false;
+          button.textContent =
+            button.id === "btnRecompute" ? "Recompute" : "Validar";
+        }
+      }
+      $$("#btnRecompute").addEventListener("click", () =>
+        postAction("/api/recompute", $$("#btnRecompute")),
+      );
+      $$("#btnValidate").addEventListener("click", () =>
+        postAction("/api/validate", $$("#btnValidate")),
+      );
+
+      // Init thresholds UI
+      function initThresholdsUI() {
+        const s = loadSettings();
+        const dup = $$("#thrDup");
+        const outH = $$("#thrOutlierHigh");
+        const inact = $$("#thrInactiveMin");
+        if (dup) dup.value = s.dupLimitPct;
+        if (outH) outH.value = s.outlierHigh;
+        if (inact) inact.value = s.inactiveMin;
+        const btn = $$("#btnSaveThr");
+        if (btn)
+          btn.addEventListener("click", () => {
+            const ns = {
+              dupLimitPct: Math.max(
+                0,
+                parseFloat(dup.value) || defaultSettings.dupLimitPct,
+              ),
+              outlierHigh: Math.max(
+                0,
+                parseInt(outH.value) || defaultSettings.outlierHigh,
+              ),
+              inactiveMin: Math.max(
+                1,
+                parseInt(inact.value) || defaultSettings.inactiveMin,
+              ),
+            };
+            saveSettings(ns);
+            refresh();
+          });
+      }
+
+      initThresholdsUI();
+      refresh();
+      setInterval(refresh, 15000);
+
+      // Brush events
+      ["brushStart", "brushEnd"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el)
+          el.addEventListener("input", () => {
+            const bStart = Number(
+              document.getElementById("brushStart").value || 0,
+            );
+            const bEnd = Number(document.getElementById("brushEnd").value || 0);
+            if (window.chartHist) {
+              const ch = window.chartHist;
+              ch.data.datasets[0].backgroundColor =
+                ch.data.datasets[0].data.map((_, i) =>
+                  i >= Math.min(bStart, bEnd) && i <= Math.max(bStart, bEnd)
+                    ? "rgba(16,185,129,0.7)"
+                    : "rgba(59,130,246,0.3)",
+                );
+              ch.update();
+            }
+          });
+      });
+      // Reload histogram controls
+      const btnHR = document.getElementById("btnHistReload");
+      if (btnHR) btnHR.addEventListener("click", refresh);
+
+      // Duplicates search + exports
+      const dupSearch = document.getElementById("dupSearch");
+      if (dupSearch) dupSearch.addEventListener("input", refresh);
+      const btnDupCsv = document.getElementById("btnDupCsv");
+      if (btnDupCsv)
+        btnDupCsv.addEventListener("click", () => {
+          download("duplicatas.csv", toCSV(lastDup), "text/csv;charset=utf-8");
+        });
+      const btnDupJson = document.getElementById("btnDupJson");
+      if (btnDupJson)
+        btnDupJson.addEventListener("click", () => {
+          download(
+            "duplicatas.json",
+            JSON.stringify(lastDup, null, 2),
+            "application/json",
+          );
+        });
+
+      // Ranking controls + exports
+      const rankMetric = document.getElementById("rankMetric");
+      if (rankMetric) rankMetric.addEventListener("change", refresh);
+      const btnRankCsv = document.getElementById("btnRankCsv");
+      if (btnRankCsv)
+        btnRankCsv.addEventListener("click", () => {
+          download(
+            "ranking_municipio.csv",
+            toCSV(lastRank),
+            "text/csv;charset=utf-8",
+          );
+        });
+      const btnRankJson = document.getElementById("btnRankJson");
+      if (btnRankJson)
+        btnRankJson.addEventListener("click", () => {
+          download(
+            "ranking_municipio.json",
+            JSON.stringify(lastRank, null, 2),
+            "application/json",
+          );
+        });
+
+      // Export helpers
+      function download(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      function toCSV(obj) {
+        if (Array.isArray(obj)) {
+          if (obj.length === 0) return "";
+          const headers = Object.keys(obj[0]);
+          const lines = obj.map((r) =>
+            headers.map((h) => JSON.stringify(r[h] ?? "")).join(","),
+          );
+          return headers.join(",") + "\n" + lines.join("\n");
+        } else {
+          const entries = Object.entries(obj).map(([k, v]) => ({
+            chave: k,
+            valor: v,
+          }));
+          return (
+            "chave,valor\n" +
+            entries
+              .map(
+                (r) => `${JSON.stringify(r.chave)},${JSON.stringify(r.valor)}`,
+              )
+              .join("\n")
+          );
+        }
+      }
+      // Export buttons
+      $$("#btnExpRecentCsv").addEventListener("click", async () => {
+        const st = await loadStatus();
+        download("recent_pages.csv", toCSV(st.recent_pages || []), "text/csv");
+      });
+      $$("#btnExpRecentJson").addEventListener("click", async () => {
+        const st = await loadStatus();
+        download(
+          "recent_pages.json",
+          JSON.stringify(st.recent_pages || [], null, 2),
+          "application/json",
+        );
+      });
+      $$("#btnExpQualCsv").addEventListener("click", async () => {
+        const q = await loadQuality();
+        download("quality.csv", toCSV(q), "text/csv");
+      });
+      $$("#btnExpQualJson").addEventListener("click", async () => {
+        const q = await loadQuality();
+        download(
+          "quality.json",
+          JSON.stringify(q, null, 2),
+          "application/json",
+        );
+      });
+
+      // SSE live updates
+      try {
+        const es = new EventSource("/api/events");
+        es.onmessage = (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            if (data.type === "status") refresh();
+          } catch {}
+        };
+        es.onerror = () => {
+          /* fallback no-op */
+        };
+      } catch {}
+    </script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "contaovos-db-setup",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "setup": "node setup.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "pg": "^8.11.5"
+  }
+}

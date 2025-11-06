@@ -1,0 +1,378 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SIVEPI Conta Ovos API (Netlify Functions)",
+    "version": "1.0.0",
+    "description": "Endpoints serverless expostos via Netlify Functions consumindo PostgreSQL (Supabase)."
+  },
+  "servers": [{ "url": "https://sivepi-contaovos-api.netlify.app" }],
+  "paths": {
+    "/api/status": {
+      "get": {
+        "summary": "Status da ingestão por UF",
+        "parameters": [
+          {
+            "name": "uf",
+            "in": "query",
+            "schema": { "type": "string", "example": "MG" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/StatusResponse" },
+                "example": {
+                  "state": "MG",
+                  "pages": 1892,
+                  "last_page": 1892,
+                  "last_fetch": "2025-11-03T22:16:58.12193+00:00",
+                  "minutes_since_last_fetch": 1148,
+                  "active": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timeseries": {
+      "get": {
+        "summary": "Série temporal de ovos por dia (municipio_counts)",
+        "parameters": [
+          {
+            "name": "uf",
+            "in": "query",
+            "schema": { "type": "string", "example": "MG" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TimeseriesResponse" },
+                "example": {
+                  "data": [
+                    { "d": "2025-10-21", "ovos": 3227, "linhas": 5 },
+                    { "d": "2025-10-22", "ovos": 790, "linhas": 10 }
+                  ],
+                  "meta": { "uf": "MG", "from": "2025-09-01", "to": "2025-11-03" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/duplicates": {
+      "get": {
+        "summary": "Duplicatas por counting_id (raw_lastcounting)",
+        "parameters": [
+          {
+            "name": "uf",
+            "in": "query",
+            "schema": { "type": "string", "example": "MG" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 100 }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": { "type": "integer", "default": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DuplicatesResponse" },
+                "example": {
+                  "data": [
+                    {
+                      "counting_id": "12345",
+                      "ocorrencias": 2,
+                      "primeira_data": "2025-09-10",
+                      "ultima_data": "2025-09-12",
+                      "municipios": ["Cidade A", "Cidade B"],
+                      "ufs": ["MG"],
+                      "ovos_total": 35
+                    }
+                  ],
+                  "meta": { "uf": "MG", "from": "2025-09-01", "to": "2025-11-03", "limit": 100, "offset": 0 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/municipio-ranking": {
+      "get": {
+        "summary": "Ranking por município (ovos/itens/duplicatas)",
+        "parameters": [
+          {
+            "name": "uf",
+            "in": "query",
+            "schema": { "type": "string", "example": "MG" }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["ovos", "itens", "duplicatas"],
+              "default": "ovos"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 50 }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": { "type": "integer", "default": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RankingResponse" },
+                "example": {
+                  "data": [
+                    {
+                      "municipio": "Betim",
+                      "uf": "MG",
+                      "itens": 2183,
+                      "ovos": 30125,
+                      "duplicatas": 0,
+                      "pct_duplicatas": 0,
+                      "ultima_data": "2025-10-15"
+                    }
+                  ],
+                  "meta": { "uf": "MG", "from": "2025-09-01", "to": "2025-11-03", "limit": 50, "offset": 0, "metric": "ovos" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/raw-ovitrampas": {
+      "get": {
+        "summary": "Dados brutos de ovitrampas (payload JSONB)",
+        "parameters": [
+          {
+            "name": "uf",
+            "in": "query",
+            "schema": { "type": "string", "example": "MG" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1000 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RawOvitrampasResponse" },
+                "example": {
+                  "page": 1,
+                  "pageSize": 1000,
+                  "totalRecords": 165,
+                  "recordsInPage": 4950,
+                  "totalPages": 1,
+                  "filters": { "uf": "MG", "from": "2025-09-01", "to": "2025-11-03" },
+                  "data": [
+                    {
+                      "codigo_ovitrampa": "Pedro Leopoldo-82",
+                      "ovitrap_id": "82",
+                      "latitude": -19.58652,
+                      "longitude": -44.04023,
+                      "ovos": 2,
+                      "quantidade_ovos": 2,
+                      "municipio": "Pedro Leopoldo",
+                      "uf": "MG",
+                      "bairro": "Pedro Leopoldo",
+                      "data_coleta": "2025-08-19",
+                      "data_instalacao": "2025-08-12",
+                      "ano": 2025,
+                      "semana_epidemiologica": 33,
+                      "municipality_code": "3149309",
+                      "counting_id": 1282295,
+                      "positivo": true,
+                      "status_qualidade": "válido",
+                      "reincidencia": 0
+                    }
+                  ],
+                  "metadata": { "source": "Conta Ovos API", "endpoint": "raw-ovitrampas", "timestamp": "2025-11-04T17:26:08.870Z" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "state": { "type": "string" },
+          "pages": { "type": "integer" },
+          "last_page": { "type": "integer", "nullable": true },
+          "last_fetch": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "minutes_since_last_fetch": { "type": "integer", "nullable": true },
+          "active": { "type": "boolean" }
+        }
+      },
+      "TimeseriesPoint": {
+        "type": "object",
+        "properties": {
+          "d": { "type": "string", "format": "date" },
+          "ovos": { "type": "integer" },
+          "linhas": { "type": "integer" }
+        }
+      },
+      "TimeseriesResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TimeseriesPoint" }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "uf": { "type": "string" },
+              "from": { "type": "string", "format": "date" },
+              "to": { "type": "string", "format": "date" }
+            }
+          }
+        }
+      },
+      "DuplicateItem": {
+        "type": "object",
+        "properties": {
+          "counting_id": { "type": "string" },
+          "ocorrencias": { "type": "integer" },
+          "primeira_data": { "type": "string", "format": "date" },
+          "ultima_data": { "type": "string", "format": "date" },
+          "municipios": { "type": "array", "items": { "type": "string" } },
+          "ufs": { "type": "array", "items": { "type": "string" } },
+          "ovos_total": { "type": "integer" }
+        }
+      },
+      "DuplicatesResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/DuplicateItem" }
+          },
+          "meta": { "type": "object" }
+        }
+      },
+      "RankingItem": {
+        "type": "object",
+        "properties": {
+          "municipio": { "type": "string" },
+          "uf": { "type": "string" },
+          "itens": { "type": "integer" },
+          "ovos": { "type": "integer" },
+          "duplicatas": { "type": "integer" },
+          "pct_duplicatas": { "type": "number" },
+          "ultima_data": { "type": "string", "format": "date" }
+        }
+      },
+      "RankingResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RankingItem" }
+          },
+          "meta": { "type": "object" }
+        }
+      },
+      "RawOvitrampasResponse": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "totalRecords": { "type": "integer" },
+          "recordsInPage": { "type": "integer" },
+          "totalPages": { "type": "integer" },
+          "filters": { "type": "object" },
+          "data": {
+            "type": "array",
+            "items": { "type": "array", "items": { "type": "object" } }
+          },
+          "metadata": { "type": "object" }
+        }
+      }
+    }
+  }
+}

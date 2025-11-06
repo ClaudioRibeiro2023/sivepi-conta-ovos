@@ -1,0 +1,58 @@
+# Configuração Netlify para SIVEPI Conta Ovos API
+# Este arquivo configura o Netlify para servir as Functions corretamente
+
+[build]
+  # Diretório base do projeto
+  base = "."
+  
+  # Instalar dependências das Functions (diretório api)
+  command = "npm --prefix api ci"
+  
+  # Diretório de publicação de estáticos (docs, openapi)
+  publish = "site"
+
+[functions]
+  # Pasta onde estão as Netlify Functions
+  directory = "api"
+  
+  # Node.js 20.x
+  node_bundler = "esbuild"
+  
+  # Incluir node_modules nas functions
+  included_files = ["api/node_modules/**"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/"
+  to = "/docs"
+  status = 301
+
+# Headers de segurança e CORS
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Access-Control-Allow-Methods = "GET, POST, OPTIONS"
+    Access-Control-Allow-Headers = "Content-Type, Authorization"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+
+# Configuração de contexto para variáveis de ambiente
+[context.production.environment]
+  NODE_ENV = "production"
+
+[context.deploy-preview.environment]
+  NODE_ENV = "development"
+
+[context.branch-deploy.environment]
+  NODE_ENV = "development"
+
+# Configurações de timeout (functions premium)
+[functions.raw-ovitrampas]
+  # Aumentar timeout para queries grandes (máximo 26s no plano gratuito)
+  timeout = 26

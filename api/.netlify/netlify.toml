@@ -1,0 +1,29 @@
+plugins = []
+functionsDirectory = "C:\\Users\\claud\\CascadeProjects\\Conta Ovos\\New_Ses\\Base\\sivepi-contaovos-pipeline\\api\\functions"
+functionsDirectoryOrigin = "config"
+headers = []
+redirects = []
+
+[functions]
+
+[functions."*"]
+
+[build]
+publish = "C:\\Users\\claud\\CascadeProjects\\Conta Ovos\\New_Ses\\Base\\sivepi-contaovos-pipeline\\api"
+publishOrigin = "default"
+base = "C:\\Users\\claud\\CascadeProjects\\Conta Ovos\\New_Ses\\Base\\sivepi-contaovos-pipeline\\api"
+functions = "C:\\Users\\claud\\CascadeProjects\\Conta Ovos\\New_Ses\\Base\\sivepi-contaovos-pipeline\\api\\functions"
+
+[build.environment]
+
+[build.processing]
+
+[build.processing.css]
+
+[build.processing.html]
+
+[build.processing.images]
+
+[build.processing.js]
+
+[build.services]

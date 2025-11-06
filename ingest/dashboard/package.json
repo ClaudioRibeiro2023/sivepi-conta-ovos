@@ -1,0 +1,15 @@
+{
+  "name": "contaovos-dashboard",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Dashboard Conta Ovos (Tailwind build local)",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i ./src/input.css -o ./static/styles.css --minify",
+    "dev:css": "tailwindcss -c tailwind.config.js -i ./src/input.css -o ./static/styles.css --watch"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.18",
+    "postcss": "^8.4.31",
+    "tailwindcss": "^3.4.1"
+  }
+}
